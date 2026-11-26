@@ -466,11 +466,13 @@ function HostPicker({ value, members, onChange }: { value: string; members: Memb
 function RsvpGroup({ label, icon, ids, members, empty, dim }: {
   label: string; icon: string; ids: string[]; members: Member[]; empty?: string; dim?: boolean;
 }) {
-  // Inactive (sleeping) seats are hidden from the roll entirely, even if they
-  // answered before their seat was put to sleep. Their answer stays stored.
+  // A resting member may still answer the call (the Keiser's decree), so a
+  // sleeping soul who has answered is shown here too, marked with a moon. They
+  // are never chased for an offering and never gate the vine (see `waking`);
+  // this roll only lets the host see who comes.
   const souls = ids
     .map((id) => members.find((x) => x.id === id))
-    .filter((mem): mem is Member => !!mem && mem.active !== false);
+    .filter((mem): mem is Member => !!mem);
   if (!souls.length && !empty) return null;
   return (
     <div style={{ marginTop: 14 }}>
@@ -481,12 +483,16 @@ function RsvpGroup({ label, icon, ids, members, empty, dim }: {
         <span className="whisper" style={{ fontSize: 14 }}>{empty}</span>
       ) : (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", opacity: dim ? 0.6 : 1 }}>
-          {souls.map((mem) => (
-            <span key={mem.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px 3px 3px", border: "1px solid var(--line)", borderRadius: 999 }}>
-              <MemberCard member={mem} size={24} />
-              <span style={{ fontSize: 14 }}>{mem.cult_name}</span>
-            </span>
-          ))}
+          {souls.map((mem) => {
+            const resting = mem.active === false;
+            return (
+              <span key={mem.id} title={resting ? "Resting — answered while asleep" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px 3px 3px", border: "1px solid var(--line)", borderRadius: 999, opacity: resting ? 0.6 : 1 }}>
+                <MemberCard member={mem} size={24} />
+                <span style={{ fontSize: 14 }}>{mem.cult_name}</span>
+                {resting && <i className="ti ti-moon" style={{ fontSize: 12, opacity: 0.85 }} />}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>
@@ -697,7 +703,6 @@ function MeetingBody({
               <button
                 className={`btn${myAnswer === "yes" ? " gold" : ""}`}
                 onClick={() => answer(meId, "yes")}
-                disabled={sleeping && myAnswer !== "yes"}
                 aria-pressed={myAnswer === "yes"}
               >
                 <i className="ti ti-check" style={{ marginRight: 5 }} />I shall attend
@@ -705,7 +710,6 @@ function MeetingBody({
               <button
                 className={`btn${myAnswer === "no" ? " declined" : ""}`}
                 onClick={() => answer(meId, "no")}
-                disabled={sleeping && myAnswer !== "no"}
                 aria-pressed={myAnswer === "no"}
               >
                 <i className="ti ti-x" style={{ marginRight: 5 }} />I shall not
@@ -715,6 +719,7 @@ function MeetingBody({
               {myAnswer === "yes" && "You have answered: attending. Tap again to withdraw your answer."}
               {myAnswer === "no" && "You have answered: not attending. Tap again to withdraw your answer."}
               {myAnswer === null && "You have not yet answered the call."}
+              {sleeping && " Your seat rests, yet the Council still marks your answer."}
             </p>
           </>
         )}

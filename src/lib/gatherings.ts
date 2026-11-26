@@ -1,5 +1,5 @@
 import type { Gathering } from "./types";
-import { assertWrite } from "./writeLock";
+import { assertWrite, isSealed } from "./writeLock";
 import { seedGatherings } from "./seed";
 import { supabase, isLive, enforceLogin } from "./supabase";
 
@@ -199,8 +199,22 @@ function applyAnswer(cur: RsvpLists, memberId: string, answer: RsvpAnswer): Rsvp
 // Set one member's RSVP. Reads both lists fresh right before writing so two
 // people answering at once don't overwrite each other's entry.
 export async function setRsvp(gatheringId: string, memberId: string, answer: RsvpAnswer): Promise<RsvpLists> {
-  assertWrite();
+  // Note: no assertWrite() here. A sleeping member may still answer a summons
+  // (the Keiser's decree). Every OTHER write in this file is sealed; the RSVP
+  // is the one exception, routed below through the rsvp_set RPC.
   if (gatheringsLive()) {
+    // A resting hand's ordinary update is refused twice over — by the client
+    // wrap and by the restrictive "gatherings sleeping seal" RLS. So when the
+    // seat sleeps, the answer goes through rsvp_set: a SECURITY DEFINER RPC
+    // listed in OPEN_RPCS, exactly as add_reveal_photo hangs a photograph. It
+    // reads the member from the caller's own token, so a sleeper can set only
+    // their own answer, never another's.
+    if (isSealed()) {
+      const { error: rpcError } = await supabase!.rpc("rsvp_set", { gid: gatheringId, answer: answer ?? "" });
+      if (rpcError) throw new Error(rpcError.message);
+      const { data: fresh } = await supabase!.from("gatherings").select("attendees,declined").eq("id", gatheringId).maybeSingle();
+      return { attendees: (fresh?.attendees as string[]) || [], declined: (fresh?.declined as string[]) || [] };
+    }
     // select("*") rather than naming `declined`: until the column is added in
     // Supabase, yes/withdraw must keep working exactly as before.
     const { data, error: readError } = await supabase!.from("gatherings").select("*").eq("id", gatheringId).maybeSingle();
