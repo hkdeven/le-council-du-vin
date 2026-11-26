@@ -1,6 +1,8 @@
 // The sleeping seal. A member marked inactive keeps every reading right their
-// rank grants, but may write nothing: no profile edits, no ballots, no
-// offerings, no RSVPs, no counsel, no claims, no photos.
+// rank grants, but may write almost nothing: no profile edits, no ballots, no
+// offerings, no counsel, no claims. The exceptions, all by the Keiser's
+// decree, are below: photographs of past nights, a chart of their own sky,
+// and answering the call — a sleeping soul may still RSVP to a gathering.
 //
 // TWO LOCKS, and the second is the real one:
 //
@@ -24,6 +26,8 @@
 //   - the `charts` bucket: a chart PNG rendered for their own Heavens email is
 //     a self-serving artifact, not a Council record. A sleeping soul may still
 //     read their sky and post it to themselves;
+//   - answering a summons (rsvp_set): a resting member may still say whether
+//     they will come. It sets only their own seat; it cannot touch the night;
 //   - Supabase auth (password, sign-in): account security is not a record of
 //     the Council, and sleep must never lock a soul out of their own door.
 
@@ -45,11 +49,17 @@ export function assertWrite() {
   if (locked) throw new Error(SLEEPING_MESSAGE);
 }
 
-// RPCs a sleeping hand may still call: the read-only one, and the one that
-// hangs a photograph on a past night (add_reveal_photo is SECURITY DEFINER and
-// does exactly that one thing, because gatherings.reveal_photos cannot be
-// opened by RLS alone without opening the whole row). Everything else is a write.
-const OPEN_RPCS = new Set(["reveal_summary", "add_reveal_photo"]);
+// RPCs a sleeping hand may still call:
+//   reveal_summary  - read-only tally of a past night.
+//   add_reveal_photo - hangs a photograph on a past night (SECURITY DEFINER,
+//                      does exactly that one thing, because
+//                      gatherings.reveal_photos cannot be opened by RLS alone
+//                      without opening the whole row).
+//   rsvp_set        - answers the call for a gathering (SECURITY DEFINER; sets
+//                      only the caller's own seat in attendees/declined, so a
+//                      sleeper may RSVP without the power to edit the night).
+// Everything else is a write.
+const OPEN_RPCS = new Set(["reveal_summary", "add_reveal_photo", "rsvp_set"]);
 
 export function assertRpc(fn: string) {
   if (locked && !OPEN_RPCS.has(fn)) throw new Error(SLEEPING_MESSAGE);

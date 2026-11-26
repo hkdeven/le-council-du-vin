@@ -532,7 +532,49 @@ end $$;
 revoke all on function add_reveal_photo(uuid, text) from public;
 grant execute on function add_reveal_photo(uuid, text) to authenticated;
 
--- ── The door, made forgiving (2026-08-10) ──────────────────────────────────
+-- ── Answering the call while the seat sleeps (2026-11-26) ───────────────────
+-- A member marked inactive may still RSVP (the Keiser's decree). The ordinary
+-- update is refused by the restrictive "gatherings sleeping seal update"
+-- policy above, and RLS cannot allow "only the attendees column", so — exactly
+-- as add_reveal_photo hangs a photograph — the one write a resting hand is
+-- granted goes through this SECURITY DEFINER function. It bypasses the seal,
+-- but only ever sets the CALLER'S OWN seat (resolved from their token, never a
+-- passed id), and touches nothing but attendees/declined. An awake member may
+-- call it too; it is simply the same answer by a safer road.
+--   answer: 'yes' → attending, 'no' → cannot attend, anything else → withdraw.
+create or replace function rsvp_set(gid uuid, answer text) returns void
+  language plpgsql security definer
+  set search_path = public
+as $$
+declare
+  mid uuid;
+  att text[];
+  dec text[];
+begin
+  select id into mid from members where lower(email) = lower(auth.jwt() ->> 'email');
+  if mid is null then
+    raise exception 'Only members of the Council may answer a summons.';
+  end if;
+  select coalesce(attendees, '{}'::text[]), coalesce(declined, '{}'::text[])
+    into att, dec
+    from gatherings where id = gid;
+  if not found then
+    raise exception 'No such gathering.';
+  end if;
+  -- A seat holds one answer: clear it from both rolls, then set the new one.
+  att := array_remove(att, mid::text);
+  dec := array_remove(dec, mid::text);
+  if answer = 'yes' then
+    att := array_append(att, mid::text);
+  elsif answer = 'no' then
+    dec := array_append(dec, mid::text);
+  end if;
+  update gatherings set attendees = att, declined = dec where id = gid;
+end $$;
+revoke all on function rsvp_set(uuid, text) from public;
+grant execute on function rsvp_set(uuid, text) to authenticated;
+
+-- ── The door, made forgiving (2026-08-10) ───────────────────────────────────
 -- A member's access hangs on their auth address matching their members row.
 -- Both the app's lookup and this policy compared EXACTLY, so a single capital
 -- letter or a stray space locked a soul out of the Council entirely, showing
