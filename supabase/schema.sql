@@ -52,6 +52,7 @@ create table if not exists gatherings (
   -- Gathering type). For older databases, the alters below add them in place.
   theme_title text,
   theme_description text,
+  theme_detail text,
   host_name text,
   gather_time text,
   wine_count int not null default 6,
@@ -63,6 +64,7 @@ create table if not exists gatherings (
 );
 alter table gatherings add column if not exists theme_title text;
 alter table gatherings add column if not exists theme_description text;
+alter table gatherings add column if not exists theme_detail text;
 alter table gatherings add column if not exists host_name text;
 alter table gatherings add column if not exists gather_time text;
 alter table gatherings add column if not exists wine_count int not null default 6;

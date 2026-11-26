@@ -663,10 +663,21 @@ function MeetingBody({
           </>
         )}
 
-        {/* These three blocks become editable together when the Keiser toggles
-            the pencil at the top of the card — no per-block edit buttons. */}
+        {/* These blocks become editable together when the Keiser toggles the
+            pencil at the top of the card — no per-block edit buttons. */}
         <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-          <div className="eyebrow" style={{ marginBottom: 6 }}>The observances</div>
+          <div className="eyebrow" style={{ marginBottom: 6 }}>Theme</div>
+          {editing ? (
+            <textarea value={m.theme_detail ?? ""} onChange={(e) => onUpdate({ theme_detail: e.target.value || null })} placeholder="The theme, told in full…" style={{ minHeight: 90 }} />
+          ) : m.theme_detail ? (
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--parch)" }}>{m.theme_detail}</p>
+          ) : (
+            <p className="whisper" style={{ margin: 0, fontSize: 14 }}>The theme awaits its telling.</p>
+          )}
+        </div>
+
+        <div style={{ marginTop: 12 }}>
+          <div className="eyebrow" style={{ marginBottom: 6 }}>Rules</div>
           {editing ? (
             <textarea value={m.rules_text ?? DEFAULT_RULES} onChange={(e) => onUpdate({ rules_text: e.target.value })} style={{ minHeight: 90 }} />
           ) : (

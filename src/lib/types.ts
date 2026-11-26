@@ -52,7 +52,8 @@ export interface Gathering {
   number: number;
   moon_label: string;
   theme_title: string;
-  theme_description?: string | null;
+  theme_description?: string | null; // the short supporting line beneath the title
+  theme_detail?: string | null; // the theme told in full, its own section on the card
   host_id?: string | null;
   host_name?: string | null;
   host2_id?: string | null; // optional co-host
