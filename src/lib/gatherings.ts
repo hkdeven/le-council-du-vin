@@ -43,7 +43,7 @@ function localSave(list: Gathering[]) {
 // keys so a partial update never blanks other columns.
 function toRow(g: Partial<Gathering>) {
   const keys: (keyof Gathering)[] = [
-    "number", "moon_label", "theme_title", "theme_description", "host_id", "host_name", "host2_id", "host2_name",
+    "number", "moon_label", "theme_title", "theme_description", "theme_detail", "host_id", "host_name", "host2_id", "host2_name",
     "gather_date", "gather_time", "status", "wine_count", "reveal_photos", "rules_text",
     "threat_text", "venue_instructions", "attendees", "declined", "prophecy",
   ];
@@ -58,6 +58,7 @@ function fromRow(r: Record<string, any>): Gathering {
     moon_label: r.moon_label || "A moon to come",
     theme_title: r.theme_title || "",
     theme_description: r.theme_description ?? null,
+    theme_detail: r.theme_detail ?? null,
     host_id: r.host_id ?? null,
     host_name: r.host_name ?? null,
     host2_id: r.host2_id ?? null,
